@@ -13,7 +13,9 @@ class MockXMLHttpRequest {
     this.onreadystatechange = null;
     this.onloadend = null;
     this.upload = {
-      addEventListener() {},
+      addEventListener() {
+        // Mock implementation for upload event listener
+      },
     };
   }
 
@@ -27,7 +29,9 @@ class MockXMLHttpRequest {
     this.requestHeaders[key] = value;
   }
 
-  addEventListener() {}
+  addEventListener() {
+    // Mock implementation for event listener
+  }
 
   getAllResponseHeaders() {
     return '';
@@ -54,7 +58,9 @@ class MockXMLHttpRequest {
     });
   }
 
-  abort() {}
+  abort() {
+    // Mock implementation for abort
+  }
 }
 
 let requests = [];
@@ -86,7 +92,7 @@ function testHeaderValue(headers, key, val) {
 
   if (!found) {
     if (typeof val === 'undefined') {
-      expect(Object.prototype.hasOwnProperty.call(headers, key)).toBe(false);
+      expect(Object.hasOwn(headers, key)).toBe(false);
     } else {
       throw new Error(`${key} was not found in headers`);
     }
@@ -110,7 +116,7 @@ describe('headers (vitest browser)', () => {
     const request = getLastRequest();
 
     for (const key in headers) {
-      if (Object.prototype.hasOwnProperty.call(headers, key)) {
+      if (Object.hasOwn(headers, key)) {
         expect(request.requestHeaders[key]).toBe(headers[key]);
       }
     }

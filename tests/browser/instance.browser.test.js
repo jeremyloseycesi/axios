@@ -14,7 +14,10 @@ class MockXMLHttpRequest {
     this.onreadystatechange = null;
     this.onloadend = null;
     this.upload = {
-      addEventListener() {},
+      addEventListener(event, handler) {
+        // Mock implementation for upload event listeners
+        this[`on${event}`] = handler;
+      },
     };
   }
 
@@ -28,7 +31,10 @@ class MockXMLHttpRequest {
     this.requestHeaders[key] = value;
   }
 
-  addEventListener() {}
+  addEventListener(event, handler) {
+    // Mock implementation for event listeners
+    this[`on${event}`] = handler;
+  }
 
   getAllResponseHeaders() {
     return this.responseHeaders;

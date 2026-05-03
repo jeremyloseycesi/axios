@@ -72,11 +72,20 @@ function send404(res, body) {
 function pipeFileToResponse(res, file, type) {
   try {
     // Validate file path - prevent directory traversal
-    const safeBasePath = path.join(__dirname, 'examples');
-    const resolvedPath = path.resolve(path.join(safeBasePath, file));
+    const resolvedPath = path.resolve(path.join(__dirname, file));
+    const safeBasePath = path.resolve(__dirname);
 
-    // Ensure the resolved path is within intended directory
-    if (!resolvedPath.startsWith(safeBasePath)) {
+    // Ensure the resolved path is within intended directory (parent of __dirname or __dirname itself)
+    const parentDir = path.resolve(__dirname, '..');
+    if (!resolvedPath.startsWith(parentDir)) {
+      res.writeHead(400);
+      res.end('Invalid file path');
+      return;
+    }
+
+    // Additional check: prevent access to sensitive files
+    const normalizedFile = path.normalize(file);
+    if (normalizedFile.includes('..') && !normalizedFile.startsWith('../dist/')) {
       res.writeHead(400);
       res.end('Invalid file path');
       return;
@@ -117,26 +126,64 @@ function pipeFileToResponse(res, file, type) {
   }
 }
 
+function handleAxiosDistFiles(url, res) {
+  if (/axios\.min\.js$/.test(url)) {
+    pipeFileToResponse(res, '../dist/axios.min.js', 'text/javascript');
+    return true;
+  }
+  if (/axios\.min\.map$/.test(url)) {
+    pipeFileToResponse(res, '../dist/axios.min.map', 'text/javascript');
+    return true;
+  }
+  if (/axios\.amd\.min\.js$/.test(url)) {
+    pipeFileToResponse(res, '../dist/axios.amd.min.js', 'text/javascript');
+    return true;
+  }
+  if (/axios\.amd\.min\.map$/.test(url)) {
+    pipeFileToResponse(res, '../dist/axios.amd.min.map', 'text/javascript');
+    return true;
+  }
+  return false;
+}
+
+function handleIndexHtml(url, res) {
+  if (/index\.html$/.test(url)) {
+    if (fs.existsSync(path.join(__dirname, url))) {
+      pipeFileToResponse(res, url, 'text/html');
+    } else {
+      send404(res);
+    }
+    return true;
+  }
+  return false;
+}
+
+function handleServerRequest(url, res, req) {
+  if (new RegExp('(' + dirs.join('|') + ')/server').test(url)) {
+    if (fs.existsSync(path.join(__dirname, url + '.js'))) {
+      import('file://' + path.join(__dirname, url + '.js'))
+        .then((server) => {
+          server.default(req, res);
+        })
+        .catch((err) => {
+          console.error('Error importing server:', err);
+          send404(res);
+        });
+    } else {
+      send404(res);
+    }
+    return true;
+  }
+  return false;
+}
+
 dirs = listDirs(__dirname);
 
 server = http.createServer(function (req, res) {
   let url = req.url;
 
   // Process axios itself
-  if (/axios\.min\.js$/.test(url)) {
-    pipeFileToResponse(res, '../dist/axios.min.js', 'text/javascript');
-    return;
-  }
-  if (/axios\.min\.map$/.test(url)) {
-    pipeFileToResponse(res, '../dist/axios.min.map', 'text/javascript');
-    return;
-  }
-  if (/axios\.amd\.min\.js$/.test(url)) {
-    pipeFileToResponse(res, '../dist/axios.amd.min.js', 'text/javascript');
-    return;
-  }
-  if (/axios\.amd\.min\.map$/.test(url)) {
-    pipeFileToResponse(res, '../dist/axios.amd.min.map', 'text/javascript');
+  if (handleAxiosDistFiles(url, res)) {
     return;
   }
 
@@ -158,33 +205,16 @@ server = http.createServer(function (req, res) {
   }
 
   // Process index.html request
-  if (/index\.html$/.test(url)) {
-    if (fs.existsSync(path.join(__dirname, url))) {
-      pipeFileToResponse(res, url, 'text/html');
-    } else {
-      send404(res);
-    }
+  if (handleIndexHtml(url, res)) {
     return;
   }
 
   // Process server request
-  else if (new RegExp('(' + dirs.join('|') + ')\/server').test(url)) {
-    if (fs.existsSync(path.join(__dirname, url + '.js'))) {
-      import('file://' + path.join(__dirname, url + '.js'))
-        .then((server) => {
-          server.default(req, res);
-        })
-        .catch((err) => {
-          console.error('Error importing server:', err);
-          send404(res);
-        });
-    } else {
-      send404(res);
-    }
+  if (handleServerRequest(url, res, req)) {
     return;
-  } else {
-    send404(res);
   }
+  
+  send404(res);
 });
 
 const PORT = argv.p || 3000;

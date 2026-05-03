@@ -17,7 +17,10 @@ class MockXMLHttpRequest {
     this.onerror = null;
     this.ontimeout = null;
     this.upload = {
-      addEventListener() {},
+      addEventListener(event, handler) {
+        // Mock implementation for upload event listener
+        this[`on${event}`] = handler;
+      },
     };
   }
 
@@ -31,7 +34,10 @@ class MockXMLHttpRequest {
     this.requestHeaders[key] = value;
   }
 
-  addEventListener() {}
+  addEventListener(event, handler) {
+    // Mock implementation for event listener
+    this[`on${event}`] = handler;
+  }
 
   getAllResponseHeaders() {
     return '';
@@ -50,7 +56,13 @@ class MockXMLHttpRequest {
     });
   }
 
-  abort() {}
+  abort() {
+    // Mock implementation for abort
+    this.readyState = 0;
+    if (this.onabort) {
+      this.onabort();
+    }
+  }
 }
 
 let requests = [];
@@ -183,8 +195,13 @@ describe('xsrf (vitest browser)', () => {
   // Non-boolean truthy withXSRFToken must not short-circuit
   // the same-origin check and leak the XSRF token cross-origin.
   describe('non-boolean withXSRFToken', () => {
+    let pollutedProperty;
+
     afterEach(() => {
-      delete Object.prototype.withXSRFToken;
+      if (pollutedProperty !== undefined) {
+        delete Object.prototype.withXSRFToken;
+        pollutedProperty = undefined;
+      }
     });
 
     const leakCases = [
@@ -208,6 +225,7 @@ describe('xsrf (vitest browser)', () => {
 
     it('should not send xsrf header cross-origin when Object.prototype.withXSRFToken is polluted', async () => {
       Object.prototype.withXSRFToken = 1;
+      pollutedProperty = true;
       setXsrfCookie('12345');
 
       const request = await sendRequest('http://example.com/');

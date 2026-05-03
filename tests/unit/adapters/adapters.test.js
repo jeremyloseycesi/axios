@@ -14,12 +14,16 @@ describe('adapters', () => {
   });
 
   it('should support loading by fn handle', () => {
-    const adapter = () => {};
+    const adapter = () => {
+      // Adapter implementation placeholder
+    };
     assert.strictEqual(adapters.getAdapter(adapter), adapter);
   });
 
   it('should support loading by name', () => {
-    const adapter = () => {};
+    const adapter = () => {
+      // Adapter implementation placeholder
+    };
     adapters.adapters.testadapter = adapter;
     assert.strictEqual(adapters.getAdapter('testAdapter'), adapter);
   });
@@ -35,7 +39,9 @@ describe('adapters', () => {
   });
 
   it('should pick suitable adapter from the list', () => {
-    const adapter = () => {};
+    const adapter = () => {
+      // Adapter implementation placeholder
+    };
 
     Object.assign(adapters.adapters, {
       foo: false,

@@ -5,6 +5,8 @@ import getStream, { getStreamAsBuffer } from 'get-stream';
 import { Throttle } from 'stream-throttle';
 import { IncomingForm } from 'formidable';
 import selfsigned from 'selfsigned';
+import path from 'path';
+import os from 'os';
 
 export const SERVER_HANDLER_STREAM_ECHO = (req, res) => req.pipe(res);
 
@@ -15,6 +17,62 @@ const trackedServers = new Set();
 
 const untrackServer = (server) => {
   trackedServers.delete(server);
+};
+
+// Helper function to create default server handler
+const createDefaultServerHandler = (useBuffering, rate) => {
+  return async function (req, res) {
+    try {
+      req.headers['content-length'] &&
+        res.setHeader('content-length', req.headers['content-length']);
+
+      let dataStream = req;
+
+      if (useBuffering) {
+        dataStream = stream.Readable.from(await getStream(req));
+      }
+
+      const streams = [dataStream];
+
+      if (rate) {
+        streams.push(new Throttle({ rate }));
+      }
+
+      streams.push(res);
+
+      stream.pipeline(streams, (err) => {
+        err && console.log('Server warning: ' + err.message);
+      });
+    } catch (err) {
+      console.warn('HTTP server error:', err);
+    }
+  };
+};
+
+// Helper function to setup HTTP2 sessions
+const setupHTTP2Sessions = (server) => {
+  const sessions = new Set();
+
+  server.on('session', (session) => {
+    sessions.add(session);
+
+    session.once('close', () => {
+      sessions.delete(session);
+    });
+  });
+
+  server.closeAllSessions = () => {
+    for (const session of sessions) {
+      session.destroy();
+    }
+  };
+};
+
+// Helper function to create server instance
+const createServerInstance = (useHTTP2, key, cert, serverHandler) => {
+  return useHTTP2
+    ? http2.createSecureServer({ key, cert }, serverHandler)
+    : http.createServer(serverHandler);
 };
 
 export const startHTTPServer = async (handlerOrOptions, options) => {
@@ -43,55 +101,12 @@ export const startHTTPServer = async (handlerOrOptions, options) => {
   );
 
   return new Promise((resolve, reject) => {
-    const serverHandler =
-      handler ||
-      async function (req, res) {
-        try {
-          req.headers['content-length'] &&
-            res.setHeader('content-length', req.headers['content-length']);
+    const serverHandler = handler || createDefaultServerHandler(useBuffering, rate);
 
-          let dataStream = req;
-
-          if (useBuffering) {
-            dataStream = stream.Readable.from(await getStream(req));
-          }
-
-          const streams = [dataStream];
-
-          if (rate) {
-            streams.push(new Throttle({ rate }));
-          }
-
-          streams.push(res);
-
-          stream.pipeline(streams, (err) => {
-            err && console.log('Server warning: ' + err.message);
-          });
-        } catch (err) {
-          console.warn('HTTP server error:', err);
-        }
-      };
-
-    const server = useHTTP2
-      ? http2.createSecureServer({ key, cert }, serverHandler)
-      : http.createServer(serverHandler);
-
-    const sessions = new Set();
+    const server = createServerInstance(useHTTP2, key, cert, serverHandler);
 
     if (useHTTP2) {
-      server.on('session', (session) => {
-        sessions.add(session);
-
-        session.once('close', () => {
-          sessions.delete(session);
-        });
-      });
-
-      server.closeAllSessions = () => {
-        for (const session of sessions) {
-          session.destroy();
-        }
-      };
+      setupHTTP2Sessions(server);
     } else {
       server.keepAliveTimeout = keepAlive;
     }
@@ -144,7 +159,11 @@ export const stopAllTrackedHTTPServers = async (timeout = 10000) => {
 
 export const handleFormData = (req) => {
   return new Promise((resolve, reject) => {
-    const form = new IncomingForm();
+    const form = new IncomingForm({
+      uploadDir: path.join(os.tmpdir(), 'formidable-uploads'),
+      keepExtensions: true,
+      maxFileSize: 10 * 1024 * 1024, // 10MB limit
+    });
 
     form.parse(req, (err, fields, files) => {
       if (err) {
@@ -205,6 +224,17 @@ export const makeEchoStream = (echo) =>
     },
   });
 
+// Helper function to process request body
+const processRequestBody = async (req, contentType) => {
+  if (contentType.startsWith('multipart/')) {
+    const { fields, files } = await handleFormData(req);
+    return { form: fields, files };
+  } else {
+    const body = (await getStreamAsBuffer(req)).toString('hex');
+    return { body };
+  }
+};
+
 export const startTestServer = async (port) => {
   const handler = async (req) => {
     const parsed = new URL(req.url, `http://localhost:${port}`);
@@ -227,21 +257,12 @@ export const startTestServer = async (port) => {
       await setTimeoutAsync(+delay);
     }
 
-    switch (parsed.pathname.replace(/\/$/, '')) {
-      case '/echo/json':
-      default:
-        if (contentType.startsWith('multipart/')) {
-          const { fields, files } = await handleFormData(req);
-          response.form = fields;
-          response.files = files;
-        } else {
-          response.body = (await getStreamAsBuffer(req)).toString('hex');
-        }
+    const bodyData = await processRequestBody(req, contentType);
+    Object.assign(response, bodyData);
 
-        return {
-          body: response,
-        };
-    }
+    return {
+      body: response,
+    };
   };
 
   return await startHTTPServer(
@@ -257,7 +278,7 @@ export const startTestServer = async (port) => {
         return;
       }
 
-      Promise.resolve(handler(req, res)).then((result) => {
+      Promise.resolve(handler(req)).then((result) => {
         const { status = 200, headers = {}, body } = result || {};
 
         res.statusCode = status;

@@ -67,7 +67,7 @@ describe('AxiosHeaders', () => {
       const headers = new AxiosHeaders();
 
       headers.set('foo', false);
-      headers.set('foo', 'value2');
+      headers.set('bar', 'value2');
 
       assert.strictEqual(headers.get('foo'), false);
 

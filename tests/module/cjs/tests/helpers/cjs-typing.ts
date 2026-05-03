@@ -526,7 +526,7 @@ for (const [header, value] of headers) {
 // AxiosHeaders instance assignment
 
 {
-  const requestInterceptorId: number = axios.interceptors.request.use(
+  axios.interceptors.request.use(
     async (config) => {
       config.headers.Accept = 'foo';
       config.headers.setAccept('foo');

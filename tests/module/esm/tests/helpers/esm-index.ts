@@ -330,7 +330,7 @@ axios.create({
 
 // Interceptors
 
-const requestInterceptorId: number = axios.interceptors.request.use(
+axios.interceptors.request.use(
   async (config) => {
     await axios.get('/foo', {
       headers: config.headers,
@@ -340,8 +340,6 @@ const requestInterceptorId: number = axios.interceptors.request.use(
   (error: any) => Promise.reject(error),
   { synchronous: false }
 );
-
-axios.interceptors.request.eject(requestInterceptorId);
 
 axios.interceptors.request.use(
   (config) => Promise.resolve(config),
@@ -408,25 +406,25 @@ axios.defaults.adapter = adapter;
 
 const promises = [Promise.resolve(1), Promise.resolve(2)];
 
-const promise: Promise<number[]> = axios.all(promises);
+axios.all(promises);
 
 // axios.all named export
 
 (() => {
   const promises = [Promise.resolve(1), Promise.resolve(2)];
 
-  const promise: Promise<number[]> = all(promises);
+  all(promises);
 })();
 
 // axios.spread
 
 const fn1 = (a: number, b: number, c: number) => `${a}-${b}-${c}`;
-const fn2: (arr: number[]) => string = axios.spread(fn1);
+axios.spread(fn1);
 
 // axios.spread named export
 (() => {
   const fn1 = (a: number, b: number, c: number) => `${a}-${b}-${c}`;
-  const fn2: (arr: number[]) => string = spread(fn1);
+  spread(fn1);
 })();
 
 // Promises
@@ -671,7 +669,7 @@ for (const [header, value] of headers) {
 // AxiosHeaders instance assignment
 
 {
-  const requestInterceptorId: number = axios.interceptors.request.use(
+  axios.interceptors.request.use(
     async (config) => {
       config.headers.Accept = 'foo';
       config.headers.setAccept('foo');

@@ -34,7 +34,7 @@ describe('adapters - network-error details', () => {
       assert.strictEqual(err.code, 'ECONNREFUSED');
       assert.ok('cause' in err, 'error.cause should exist');
       assert.ok(err.cause instanceof Error, 'cause should be an Error');
-      assert.strictEqual(err.cause && err.cause.code, 'ECONNREFUSED');
+      assert.strictEqual(err.cause?.code, 'ECONNREFUSED');
 
       assert.strictEqual(typeof err.message, 'string');
     }
@@ -69,7 +69,7 @@ describe('adapters - network-error details', () => {
       assert.ok('cause' in err, 'error.cause should exist');
       assert.ok(err.cause instanceof Error, 'cause should be an Error');
 
-      const causeCode = String(err.cause && err.cause.code);
+      const causeCode = String(err.cause?.code);
       assert.ok(
         /SELF_SIGNED|UNABLE_TO_VERIFY_LEAF_SIGNATURE|DEPTH_ZERO/.test(causeCode),
         `unexpected cause code: ${causeCode}`

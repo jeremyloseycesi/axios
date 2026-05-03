@@ -109,9 +109,10 @@ describe('instance compat (dist export only)', () => {
     });
 
     client.interceptors.response.use((response) => {
-      response.data = Object.assign({}, response.data, {
+      response.data = {
+        ...response.data,
         intercepted: true,
-      });
+      };
       return response;
     });
 

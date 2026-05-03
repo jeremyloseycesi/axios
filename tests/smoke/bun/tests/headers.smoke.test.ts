@@ -55,7 +55,7 @@ describe('headers', () => {
     );
 
     const request = getCalls()[0];
-    const contentType = request.headers.get('content-type') || '';
+    const contentType = request.headers.get('content-type') ?? '';
 
     expect(contentType.includes('application/json')).toBe(true);
   });

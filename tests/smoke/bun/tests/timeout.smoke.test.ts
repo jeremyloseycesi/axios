@@ -18,7 +18,7 @@ describe('timeout', () => {
   test('timeout: 50 with never-resolving fetch mock rejects with ETIMEDOUT', async () => {
     const fetch = (input: unknown, init?: RequestInit) =>
       new Promise<Response>((_resolve, reject) => {
-        const signal = init?.signal || (input instanceof Request ? input.signal : undefined);
+        const signal = init?.signal ?? (input instanceof Request ? input.signal : undefined);
 
         if (signal) {
           if (signal.aborted) {

@@ -1,8 +1,8 @@
-var config = {};
+const config = {};
 
 function generateConfig(name) {
-  var compress = name.indexOf('min') > -1;
-  var config = {
+  const compress = name.indexOf('min') > -1;
+  const config = {
     entry: './index.js',
     output: {
       path: __dirname + '/dist/',

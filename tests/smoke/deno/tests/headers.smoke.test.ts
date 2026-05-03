@@ -68,7 +68,7 @@ Deno.test('headers: content-type is set for JSON POST payload', async () => {
   );
 
   const request = getCalls()[0];
-  const contentType = request.headers.get('content-type') || '';
+  const contentType = request.headers.get('content-type') ?? '';
   assertEquals(contentType.includes('application/json'), true);
 });
 

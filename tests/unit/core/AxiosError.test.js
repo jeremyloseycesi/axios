@@ -265,7 +265,7 @@ describe('core::AxiosError', () => {
 
       const json = error.toJSON();
       expect(json.config.auth.password).toBe('[REDACTED ****]');
-      expect(Object.prototype.hasOwnProperty.call(json.config, 'self')).toBe(false);
+      expect(Object.hasOwn(json.config, 'self')).toBe(false);
     });
 
     it('preserves legacy toJSONObject handling for values with toJSON', () => {
@@ -287,12 +287,13 @@ describe('core::AxiosError', () => {
     });
 
     it('does not let a polluted Object.prototype.toJSON bypass redaction', () => {
-      class Credentials {
-        constructor() {
-          this.password = 'secret';
-        }
+      // Using a function instead of a class with only a constructor
+      function Credentials() {
+        this.password = 'secret';
       }
 
+      // Temporarily pollute Object.prototype for testing
+      const originalToJSON = Object.prototype.toJSON;
       Object.prototype.toJSON = function () {
         return this;
       };
@@ -312,11 +313,16 @@ describe('core::AxiosError', () => {
         expect(json.config.credentials.password).toBe('[REDACTED ****]');
         expect(json.config.items[0].token).toBe('[REDACTED ****]');
       } finally {
-        delete Object.prototype.toJSON;
+        // Clean up the pollution
+        if (originalToJSON === undefined) {
+          delete Object.prototype.toJSON;
+        } else {
+          Object.prototype.toJSON = originalToJSON;
+        }
       }
     });
 
-    it('copies __proto__ as data without changing the redaction output prototype', () => {
+    it('copies enumerable __proto__ property as data without changing the redaction output prototype', () => {
       const config = { redact: ['password'] };
       Object.defineProperty(config, '__proto__', {
         value: { password: 'secret' },
@@ -328,8 +334,8 @@ describe('core::AxiosError', () => {
       const json = error.toJSON();
 
       expect(Object.getPrototypeOf(json.config)).toBe(null);
-      expect(Object.prototype.hasOwnProperty.call(json.config, '__proto__')).toBe(true);
-      expect(json.config.__proto__.password).toBe('[REDACTED ****]');
+      expect(Object.hasOwn(json.config, '__proto__')).toBe(true);
+      expect(json.config['__proto__'].password).toBe('[REDACTED ****]');
     });
 
     it('does not mutate the original config or AxiosHeaders', () => {
