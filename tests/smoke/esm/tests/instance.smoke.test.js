@@ -26,7 +26,7 @@ const createTransportCapture = (responseBody) => {
         res.headers = { 'content-type': 'application/json' };
         res.req = req;
         onResponse(res);
-        res.end(responseBody ? responseBody : '{"ok":true}');
+        res.end(responseBody || '{"ok":true}');
       };
 
       return req;
@@ -109,9 +109,10 @@ describe('instance compat (dist export only)', () => {
     });
 
     client.interceptors.response.use((response) => {
-      response.data = Object.assign({}, response.data, {
+      response.data = {
+        ...response.data,
         intercepted: true,
-      });
+      };
       return response;
     });
 

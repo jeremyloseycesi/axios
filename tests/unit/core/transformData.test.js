@@ -4,8 +4,7 @@ import transformData from '../../../lib/core/transformData.js';
 describe('core::transformData', () => {
   it('supports a single transformer', () => {
     const data = transformData.call({}, (value) => {
-      value = 'foo';
-      return value;
+      return 'foo';
     });
 
     expect(data).toBe('foo');

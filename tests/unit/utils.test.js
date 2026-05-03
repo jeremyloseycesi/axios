@@ -35,7 +35,9 @@ describe('utils', () => {
     it('should not call toString method on built-in objects instances, even if append method exists', () => {
       const buf = Buffer.from('123');
 
-      buf.append = () => {};
+      buf.append = () => {
+        // Empty implementation for testing purposes
+      };
 
       buf.toString = () => assert.fail('should not be called');
 
@@ -44,7 +46,9 @@ describe('utils', () => {
 
     it('should detect custom FormData instances by toStringTag signature and append method presence', () => {
       class FormData {
-        append() {}
+        append() {
+          // Empty implementation for custom FormData class
+        }
 
         get [Symbol.toStringTag]() {
           return 'FormData';
@@ -154,7 +158,9 @@ describe('utils', () => {
   describe('utils::isReactNative', () => {
     it('should return true for FormData with getParts method', () => {
       const mockReactNativeFormData = {
-        append: () => {},
+        append: () => {
+          // Empty implementation for mock React Native FormData
+        },
         getParts: () => {
           return [];
         },

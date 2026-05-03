@@ -61,7 +61,7 @@ describe('core::dispatchRequest', () => {
       }
 
       assert.strictEqual(
-        Object.prototype.hasOwnProperty.call(config, 'response'),
+        Object.hasOwn(config, 'response'),
         false,
         'config.response must be deleted in finally'
       );
@@ -114,7 +114,7 @@ describe('core::dispatchRequest', () => {
       }
 
       assert.strictEqual(
-        Object.prototype.hasOwnProperty.call(config, 'response'),
+        Object.hasOwn(config, 'response'),
         false,
         'config.response must be deleted in finally on the rejection path'
       );
@@ -137,7 +137,7 @@ describe('core::dispatchRequest', () => {
 
       assert.deepStrictEqual(result.data, { ok: true });
       assert.strictEqual(
-        Object.prototype.hasOwnProperty.call(config, 'response'),
+        Object.hasOwn(config, 'response'),
         false,
         'config.response must not be left set after a successful request'
       );

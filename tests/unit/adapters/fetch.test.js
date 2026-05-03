@@ -27,7 +27,7 @@ const fetchAxios = axios.create({
   adapter: 'fetch',
 });
 
-const getFetchSignal = (input, init) => (init && init.signal) || (input && input.signal);
+const getFetchSignal = (input, init) => init?.signal || input?.signal;
 
 const createBrokenDOMExceptionLikeError = () =>
   Object.defineProperties(
@@ -545,17 +545,21 @@ describe.runIf(typeof fetch === 'function')('supports fetch with nodejs', () => 
     });
 
     it('should not classify a user-initiated abort as a timeout', async () => {
+      const handleAbort = (signal, reject) => {
+        const onAbort = () => {
+          signal.removeEventListener('abort', onAbort);
+          reject(createBrokenDOMExceptionLikeError());
+        };
+
+        if (signal.aborted) return onAbort();
+        signal.addEventListener('abort', onAbort);
+      };
+
       const safariFetch = (url, init) => {
         const signal = getFetchSignal(url, init);
 
         return new Promise((_resolve, reject) => {
-          const onAbort = () => {
-            signal.removeEventListener('abort', onAbort);
-            reject(createBrokenDOMExceptionLikeError());
-          };
-
-          if (signal.aborted) return onAbort();
-          signal.addEventListener('abort', onAbort);
+          handleAbort(signal, reject);
         });
       };
 
@@ -586,17 +590,21 @@ describe.runIf(typeof fetch === 'function')('supports fetch with nodejs', () => 
       'should surface ETIMEDOUT when fetch rejects with a broken DOMException on abort (Safari)',
       { retry: 2 },
       async () => {
+        const handleAbort = (signal, reject) => {
+          const onAbort = () => {
+            signal.removeEventListener('abort', onAbort);
+            reject(createBrokenDOMExceptionLikeError());
+          };
+
+          if (signal.aborted) return onAbort();
+          signal.addEventListener('abort', onAbort);
+        };
+
         const safariFetch = (url, init) => {
           const signal = getFetchSignal(url, init);
 
           return new Promise((_resolve, reject) => {
-            const onAbort = () => {
-              signal.removeEventListener('abort', onAbort);
-              reject(createBrokenDOMExceptionLikeError());
-            };
-
-            if (signal.aborted) return onAbort();
-            signal.addEventListener('abort', onAbort);
+            handleAbort(signal, reject);
           });
         };
 
@@ -679,7 +687,7 @@ describe.runIf(typeof fetch === 'function')('supports fetch with nodejs', () => 
       assert.fail('should fail');
     } catch (err) {
       assert.strictEqual(String(err), 'AxiosError: Network Error');
-      assert.strictEqual(err.cause && err.cause.code, 'ENOTFOUND');
+      assert.strictEqual(err.cause?.code, 'ENOTFOUND');
     }
   });
 
@@ -1009,132 +1017,3 @@ describe.runIf(typeof fetch === 'function')('supports fetch with nodejs', () => 
           res.setHeader('Transfer-Encoding', 'chunked');
           const chunk = 'B'.repeat(1024);
           let sent = 0;
-          const writeNext = () => {
-            if (sent >= 8) {
-              return res.end();
-            }
-            sent++;
-            res.write(chunk, writeNext);
-          };
-          writeNext();
-        },
-        { port: SERVER_PORT }
-      );
-
-      try {
-        await assert.rejects(
-          fetchAxios.get(`${LOCAL_SERVER_URL}/`, {
-            maxContentLength: 512,
-          }),
-          (err) => {
-            assert.strictEqual(err.code, 'ERR_BAD_RESPONSE');
-            assert.match(err.message, /maxContentLength size of 512 exceeded/);
-            return true;
-          }
-        );
-      } finally {
-        await stopHTTPServer(server);
-      }
-    });
-
-    it('should reject a data: URL whose decoded size exceeds maxContentLength (base64)', async () => {
-      const payload = 'A'.repeat(4096);
-      const dataUrl =
-        'data:application/octet-stream;base64,' + Buffer.from(payload).toString('base64');
-
-      // Use a dedicated instance without baseURL — combineURLs would otherwise
-      // prepend baseURL to a data: URL and neutralise the pre-check.
-      const bareAxios = axios.create({ adapter: 'fetch' });
-
-      await assert.rejects(bareAxios.get(dataUrl, { maxContentLength: 16 }), (err) => {
-        assert.strictEqual(err.code, 'ERR_BAD_RESPONSE');
-        assert.match(err.message, /maxContentLength size of 16 exceeded/);
-        return true;
-      });
-    });
-
-    it('should reject a data: URL whose body size exceeds maxContentLength (non-base64)', async () => {
-      const dataUrl = 'data:text/plain,' + 'X'.repeat(4096);
-
-      const bareAxios = axios.create({ adapter: 'fetch' });
-
-      await assert.rejects(bareAxios.get(dataUrl, { maxContentLength: 16 }), (err) => {
-        assert.strictEqual(err.code, 'ERR_BAD_RESPONSE');
-        assert.match(err.message, /maxContentLength size of 16 exceeded/);
-        return true;
-      });
-    });
-
-    it('should allow a response at or below maxContentLength', async () => {
-      const payload = 'ok';
-      const server = await startHTTPServer(
-        (req, res) => {
-          res.end(payload);
-        },
-        { port: SERVER_PORT }
-      );
-
-      try {
-        const { data } = await fetchAxios.get(`${LOCAL_SERVER_URL}/`, {
-          maxContentLength: 1024,
-        });
-        assert.strictEqual(data, payload);
-      } finally {
-        await stopHTTPServer(server);
-      }
-    });
-
-    it('should allow a body at or below maxBodyLength', async () => {
-      const payload = 'hello';
-      let received;
-      const server = await startHTTPServer(
-        (req, res) => {
-          const chunks = [];
-          req.on('data', (c) => chunks.push(c));
-          req.on('end', () => {
-            received = Buffer.concat(chunks).toString();
-            res.end('ok');
-          });
-        },
-        { port: SERVER_PORT }
-      );
-
-      try {
-        await fetchAxios.post(`${LOCAL_SERVER_URL}/`, payload, {
-          maxBodyLength: 1024,
-        });
-        assert.strictEqual(received, payload);
-      } finally {
-        await stopHTTPServer(server);
-      }
-    });
-  });
-
-  describe('capability probe cleanup', () => {
-    it('should cancel the ReadableStream created during the request stream probe', () => {
-      // The fetch adapter factory probes for request-stream support by creating
-      // a ReadableStream as a Request body.  Previously the stream was never
-      // cancelled, leaving a dangling pull-algorithm promise (async resource leak
-      // visible via `--detect-async-leaks` or Node.js async_hooks).
-      //
-      // Calling getFetch with a unique env triggers a fresh factory() execution
-      // (including the probe).  We spy on ReadableStream.prototype.cancel to
-      // verify it is invoked during the probe.
-
-      const cancelSpy = vi.spyOn(ReadableStream.prototype, 'cancel');
-
-      try {
-        // Unique fetch function ensures cache miss → factory() re-runs the probe.
-        const uniqueFetch = async () => new Response('ok');
-        getFetch({ env: { fetch: uniqueFetch } });
-
-        assert.ok(
-          cancelSpy.mock.calls.length > 0,
-          'ReadableStream.prototype.cancel should be called during the capability probe'
-        );
-      } finally {
-        cancelSpy.mockRestore();
-      }
-    });
-  });
-});

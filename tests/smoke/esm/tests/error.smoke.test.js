@@ -34,26 +34,23 @@ const createTransport = (config) => {
           return;
         }
 
-        const res = new PassThrough();
-        res.statusCode =
-          opts.response && opts.response.statusCode !== undefined ? opts.response.statusCode : 200;
-        res.statusMessage =
-          opts.response && opts.response.statusMessage ? opts.response.statusMessage : 'OK';
-        res.headers =
-          opts.response && opts.response.headers
-            ? opts.response.headers
-            : { 'content-type': 'application/json' };
-        res.req = req;
-
+        const res = createResponse(opts, req);
         onResponse(res);
-        res.end(
-          opts.response && opts.response.body !== undefined ? opts.response.body : '{"ok":true}'
-        );
+        res.end(opts.response?.body ?? '{"ok":true}');
       };
 
       return req;
     },
   };
+};
+
+const createResponse = (opts, req) => {
+  const res = new PassThrough();
+  res.statusCode = opts.response?.statusCode ?? 200;
+  res.statusMessage = opts.response?.statusMessage ?? 'OK';
+  res.headers = opts.response?.headers ?? { 'content-type': 'application/json' };
+  res.req = req;
+  return res;
 };
 
 describe('error compat (dist export only)', () => {

@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="en">
 
 <head>
   <title>axios - all example</title>
@@ -12,7 +12,7 @@
   <div>
     <h3>User</h3>
     <div class="row">
-      <img id="useravatar" src="" class="col-md-1" />
+      <img id="useravatar" src="" class="col-md-1" alt="User avatar" />
       <div class="col-md-3">
         <strong id="username"></strong>
       </div>
@@ -33,7 +33,7 @@
       document.getElementById('orgs').innerHTML = orgs.data.map(function (org) {
         return (
           '<li class="row">' +
-          '<img src="' + org.avatar_url + '" class="col-md-1"/>' +
+          '<img src="' + org.avatar_url + '" class="col-md-1" alt="' + org.login + ' avatar"/>' +
           '<div class="col-md-3">' +
           '<strong>' + org.login + '</strong>' +
           '</div>' +

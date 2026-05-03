@@ -14,7 +14,7 @@ const startServer = (handler) => {
 };
 
 const stopServer = (server) => {
-  if (!server || !server.listening) {
+  if (!server?.listening) {
     return Promise.resolve();
   }
 
@@ -47,12 +47,10 @@ describe('auth compat (dist export only)', () => {
 
     return axios.get(
       `http://127.0.0.1:${port}/`,
-      Object.assign(
-        {
-          proxy: false,
-        },
-        config || {}
-      )
+      {
+        proxy: false,
+        ...(config || {})
+      }
     );
   };
 

@@ -3,7 +3,7 @@ const { spawnSync } = require('child_process');
 const formatCommand = (command, args) => [command].concat(args || []).join(' ');
 
 const runCommand = (command, args, options) => {
-  const spawnOptions = Object.assign({ encoding: 'utf8' }, options || {});
+  const spawnOptions = { encoding: 'utf8', ...(options || {}) };
   const result = spawnSync(command, args || [], spawnOptions);
 
   const output = {

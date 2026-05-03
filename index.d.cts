@@ -20,13 +20,13 @@ type CommonRequestHeadersList =
   | 'Location';
 
 type ContentType =
-  | axios.AxiosHeaderValue
   | 'text/html'
   | 'text/plain'
   | 'multipart/form-data'
   | 'application/json'
   | 'application/x-www-form-urlencoded'
-  | 'application/octet-stream';
+  | 'application/octet-stream'
+  | (string & {});
 
 type CommonResponseHeadersList =
   | 'Server'
@@ -36,8 +36,6 @@ type CommonResponseHeadersList =
   | 'Content-Encoding';
 
 type CommonResponseHeaderKey = CommonResponseHeadersList | Lowercase<CommonResponseHeadersList>;
-
-type BrowserProgressEvent = any;
 
 declare class AxiosHeaders {
   constructor(headers?: axios.RawAxiosHeaders | AxiosHeaders | string);
@@ -137,7 +135,7 @@ declare class AxiosError<T = unknown, D = any> extends Error {
   status?: number;
   toJSON: () => object;
   cause?: Error;
-  event?: BrowserProgressEvent;
+  event?: any;
   static from<T = unknown, D = any>(
     error: Error | unknown,
     code?: string,
@@ -325,22 +323,20 @@ declare namespace axios {
 
   type AxiosResponseHeaders = RawAxiosResponseHeaders & AxiosHeaders;
 
-  interface AxiosRequestTransformer {
-    (this: InternalAxiosRequestConfig, data: any, headers: AxiosRequestHeaders): any;
-  }
+  type AxiosRequestTransformer = (
+    this: InternalAxiosRequestConfig,
+    data: any,
+    headers: AxiosRequestHeaders
+  ) => any;
 
-  interface AxiosResponseTransformer {
-    (
-      this: InternalAxiosRequestConfig,
-      data: any,
-      headers: AxiosResponseHeaders,
-      status?: number
-    ): any;
-  }
+  type AxiosResponseTransformer = (
+    this: InternalAxiosRequestConfig,
+    data: any,
+    headers: AxiosResponseHeaders,
+    status?: number
+  ) => any;
 
-  interface AxiosAdapter {
-    (config: InternalAxiosRequestConfig): AxiosPromise;
-  }
+  type AxiosAdapter = (config: InternalAxiosRequestConfig) => AxiosPromise;
 
   interface AxiosBasicCredentials {
     username: string;
@@ -367,7 +363,7 @@ declare namespace axios {
     | 'UNLINK'
     | 'QUERY';
 
-  type Method = (UppercaseMethod | Lowercase<UppercaseMethod>) & {};
+  type Method = UppercaseMethod | Lowercase<UppercaseMethod> | (string & {});
 
   type ResponseType = 'arraybuffer' | 'blob' | 'document' | 'json' | 'text' | 'stream' | 'formdata';
 
@@ -385,7 +381,7 @@ declare namespace axios {
     | 'UTF8'
     | 'UTF16LE';
 
-  type responseEncoding = (UppercaseResponseEncoding | Lowercase<UppercaseResponseEncoding>) & {};
+  type responseEncoding = UppercaseResponseEncoding | Lowercase<UppercaseResponseEncoding> | (string & {});
 
   interface TransitionalOptions {
     silentJSONParsing?: boolean;
@@ -407,15 +403,13 @@ declare namespace axios {
     isVisitable: (value: any) => boolean;
   }
 
-  interface SerializerVisitor {
-    (
-      this: GenericFormData,
-      value: any,
-      key: string | number,
-      path: null | Array<string | number>,
-      helpers: FormDataVisitorHelpers
-    ): boolean;
-  }
+  type SerializerVisitor = (
+    this: GenericFormData,
+    value: any,
+    key: string | number,
+    path: null | Array<string | number>,
+    helpers: FormDataVisitorHelpers
+  ) => boolean;
 
   interface SerializerOptions {
     visitor?: SerializerVisitor;
@@ -427,22 +421,17 @@ declare namespace axios {
   // tslint:disable-next-line
   interface FormSerializerOptions extends SerializerOptions {}
 
-  interface ParamEncoder {
-    (value: any, defaultEncoder: (value: any) => any): any;
-  }
+  type ParamEncoder = (value: any, defaultEncoder: (value: any) => any) => any;
 
-  interface CustomParamsSerializer {
-    (params: Record<string, any>, options?: ParamsSerializerOptions): string;
-  }
+  type CustomParamsSerializer = (
+    params: Record<string, any>,
+    options?: ParamsSerializerOptions
+  ) => string;
 
   interface ParamsSerializerOptions extends SerializerOptions {
     encode?: ParamEncoder;
     serialize?: CustomParamsSerializer;
   }
-
-  type MaxUploadRate = number;
-
-  type MaxDownloadRate = number;
 
   interface AxiosProgressEvent {
     loaded: number;
@@ -453,11 +442,9 @@ declare namespace axios {
     estimated?: number;
     upload?: boolean;
     download?: boolean;
-    event?: BrowserProgressEvent;
+    event?: any;
     lengthComputable: boolean;
   }
-
-  type Milliseconds = number;
 
   type AxiosAdapterName = 'fetch' | 'xhr' | 'http' | (string & {});
 
@@ -483,7 +470,7 @@ declare namespace axios {
     params?: any;
     paramsSerializer?: ParamsSerializerOptions | CustomParamsSerializer;
     data?: D;
-    timeout?: Milliseconds;
+    timeout?: number;
     timeoutErrorMessage?: string;
     withCredentials?: boolean;
     adapter?: AxiosAdapterConfig | AxiosAdapterConfig[];
@@ -498,7 +485,7 @@ declare namespace axios {
     validateStatus?: ((status: number) => boolean) | null;
     maxBodyLength?: number;
     maxRedirects?: number;
-    maxRate?: number | [MaxUploadRate, MaxDownloadRate];
+    maxRate?: number | [number, number];
     beforeRedirect?: (
       options: Record<string, any>,
       responseDetails: { headers: Record<string, string>; statusCode: HttpStatusCode },
@@ -510,7 +497,7 @@ declare namespace axios {
     httpAgent?: any;
     httpsAgent?: any;
     proxy?: AxiosProxyConfig | false;
-    cancelToken?: CancelToken | undefined;
+    cancelToken?: CancelToken;
     decompress?: boolean;
     transitional?: TransitionalOptions;
     signal?: GenericAbortSignal;
@@ -605,9 +592,7 @@ declare namespace axios {
     message: string | undefined;
   }
 
-  interface Canceler {
-    (message?: string, config?: AxiosRequestConfig, request?: any): void;
-  }
+  type Canceler = (message?: string, config?: AxiosRequestConfig, request?: any) => void;
 
   interface CancelTokenStatic {
     new (executor: (cancel: Canceler) => void): CancelToken;
@@ -658,7 +643,7 @@ declare namespace axios {
     handlers?: Array<AxiosInterceptorHandler<V>>;
   }
 
-  interface AxiosInstance extends Axios {
+  type AxiosInstance = {
     <T = any, R = AxiosResponse<T>, D = any>(config: AxiosRequestConfig<D>): Promise<R>;
     <T = any, R = AxiosResponse<T>, D = any>(
       url: string,
@@ -671,7 +656,7 @@ declare namespace axios {
         [key: string]: AxiosHeaderValue;
       };
     };
-  }
+  } & Axios;
 
   interface GenericFormData {
     append(name: string, value: any, options?: any): any;

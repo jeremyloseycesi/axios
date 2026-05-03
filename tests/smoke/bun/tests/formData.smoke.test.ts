@@ -27,7 +27,7 @@ const createTransportMock = (
       req.close = req.destroy;
       const originalEnd = req.end.bind(req);
       req.end = (...args: unknown[]) => {
-        originalEnd(...(args as Parameters<Writable['end']>));
+        originalEnd(...args);
 
         const body = Buffer.concat(chunks);
         const response = responseFactory ? responseFactory(body, options) : {};

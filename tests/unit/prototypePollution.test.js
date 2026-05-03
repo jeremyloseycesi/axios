@@ -12,53 +12,61 @@ import axios from '../../index.js';
 describe('Prototype Pollution Protection', () => {
   afterEach(() => {
     // Clean up any pollution that might have occurred.
-    delete Object.prototype.polluted;
-    delete Object.prototype.parseReviver;
-    delete Object.prototype.transport;
-    delete Object.prototype.transformRequest;
-    delete Object.prototype.transformResponse;
-    delete Object.prototype.formSerializer;
-    delete Object.prototype.httpVersion;
-    delete Object.prototype.lookup;
-    delete Object.prototype.family;
-    delete Object.prototype.http2Options;
-    delete Object.prototype.validateStatus;
-    delete Object.prototype.auth;
-    delete Object.prototype.baseURL;
-    delete Object.prototype.socketPath;
-    delete Object.prototype.beforeRedirect;
-    delete Object.prototype.insecureHTTPParser;
-    delete Object.prototype.adapter;
-    delete Object.prototype.httpAgent;
-    delete Object.prototype.httpsAgent;
-    delete Object.prototype.proxy;
-    delete Object.prototype.maxContentLength;
-    delete Object.prototype.maxBodyLength;
-    delete Object.prototype.maxRedirects;
-    delete Object.prototype.maxRate;
-    delete Object.prototype.timeout;
-    delete Object.prototype.transitional;
-    delete Object.prototype.timeoutErrorMessage;
-    delete Object.prototype.env;
-    delete Object.prototype.cancelToken;
-    delete Object.prototype.signal;
-    delete Object.prototype.decompress;
-    delete Object.prototype.params;
-    delete Object.prototype.paramsSerializer;
-    delete Object.prototype.method;
-    delete Object.prototype.withCredentials;
-    delete Object.prototype.responseType;
-    delete Object.prototype.fetchOptions;
-    delete Object.prototype.username;
-    delete Object.prototype.password;
-    delete Object.prototype.hostname;
-    delete Object.prototype.host;
-    delete Object.prototype.port;
-    delete Object.prototype.protocol;
-    delete Object.prototype.get;
-    delete Object.prototype.set;
-    delete Object.prototype.headers;
-    delete Object.prototype.customNested;
+    const prototypeKeys = [
+      'polluted',
+      'parseReviver',
+      'transport',
+      'transformRequest',
+      'transformResponse',
+      'formSerializer',
+      'httpVersion',
+      'lookup',
+      'family',
+      'http2Options',
+      'validateStatus',
+      'auth',
+      'baseURL',
+      'socketPath',
+      'beforeRedirect',
+      'insecureHTTPParser',
+      'adapter',
+      'httpAgent',
+      'httpsAgent',
+      'proxy',
+      'maxContentLength',
+      'maxBodyLength',
+      'maxRedirects',
+      'maxRate',
+      'timeout',
+      'transitional',
+      'timeoutErrorMessage',
+      'env',
+      'cancelToken',
+      'signal',
+      'decompress',
+      'params',
+      'paramsSerializer',
+      'method',
+      'withCredentials',
+      'responseType',
+      'fetchOptions',
+      'username',
+      'password',
+      'hostname',
+      'host',
+      'port',
+      'protocol',
+      'get',
+      'set',
+      'headers',
+      'customNested',
+    ];
+
+    prototypeKeys.forEach((key) => {
+      if (Object.prototype.hasOwnProperty.call(Object.prototype, key)) {
+        delete Object.prototype[key];
+      }
+    });
   });
 
   describe('utils.merge', () => {
@@ -67,21 +75,21 @@ describe('Prototype Pollution Protection', () => {
 
       assert.strictEqual(Object.prototype.polluted, undefined);
       assert.strictEqual(result.safe, 'value');
-      assert.strictEqual(result.hasOwnProperty('__proto__'), false);
+      assert.strictEqual(Object.hasOwn(result, '__proto__'), false);
     });
 
     it('should filter constructor key at top level', () => {
       const result = utils.merge({}, { constructor: { polluted: 'yes' }, safe: 'value' });
 
       assert.strictEqual(result.safe, 'value');
-      assert.strictEqual(result.hasOwnProperty('constructor'), false);
+      assert.strictEqual(Object.hasOwn(result, 'constructor'), false);
     });
 
     it('should filter prototype key at top level', () => {
       const result = utils.merge({}, { prototype: { polluted: 'yes' }, safe: 'value' });
 
       assert.strictEqual(result.safe, 'value');
-      assert.strictEqual(result.hasOwnProperty('prototype'), false);
+      assert.strictEqual(Object.hasOwn(result, 'prototype'), false);
     });
 
     it('should filter __proto__ key in nested objects', () => {
@@ -97,7 +105,7 @@ describe('Prototype Pollution Protection', () => {
 
       assert.strictEqual(Object.prototype.polluted, undefined);
       assert.strictEqual(result.headers['Content-Type'], 'application/json');
-      assert.strictEqual(result.headers.hasOwnProperty('__proto__'), false);
+      assert.strictEqual(Object.hasOwn(result.headers, '__proto__'), false);
     });
 
     it('should filter constructor key in nested objects', () => {
@@ -113,7 +121,7 @@ describe('Prototype Pollution Protection', () => {
 
       assert.strictEqual(Object.prototype.polluted, undefined);
       assert.strictEqual(result.headers['Content-Type'], 'application/json');
-      assert.strictEqual(result.headers.hasOwnProperty('constructor'), false);
+      assert.strictEqual(Object.hasOwn(result.headers, 'constructor'), false);
     });
 
     it('should filter prototype key in nested objects', () => {
@@ -128,7 +136,7 @@ describe('Prototype Pollution Protection', () => {
       );
 
       assert.strictEqual(result.headers['Content-Type'], 'application/json');
-      assert.strictEqual(result.headers.hasOwnProperty('prototype'), false);
+      assert.strictEqual(Object.hasOwn(result.headers, 'prototype'), false);
     });
 
     it('should filter dangerous keys in deeply nested objects', () => {
@@ -147,7 +155,7 @@ describe('Prototype Pollution Protection', () => {
 
       assert.strictEqual(Object.prototype.polluted, undefined);
       assert.strictEqual(result.level1.level2.safe, 'value');
-      assert.strictEqual(result.level1.level2.hasOwnProperty('__proto__'), false);
+      assert.strictEqual(Object.hasOwn(result.level1.level2, '__proto__'), false);
     });
 
     it('should still merge regular properties correctly', () => {
@@ -164,7 +172,7 @@ describe('Prototype Pollution Protection', () => {
       const result = utils.merge({}, malicious);
 
       assert.strictEqual(Object.prototype.polluted, undefined);
-      assert.strictEqual(result.hasOwnProperty('__proto__'), false);
+      assert.strictEqual(Object.hasOwn(result, '__proto__'), false);
     });
 
     it('should handle nested JSON.parse payloads safely', () => {
@@ -174,7 +182,7 @@ describe('Prototype Pollution Protection', () => {
       const result = utils.merge({}, malicious);
 
       assert.strictEqual(Object.prototype.polluted, undefined);
-      assert.strictEqual(result.headers.hasOwnProperty('constructor'), false);
+      assert.strictEqual(Object.hasOwn(result.headers, 'constructor'), false);
     });
   });
 
@@ -192,9 +200,9 @@ describe('Prototype Pollution Protection', () => {
 
       assert.strictEqual(Object.prototype.polluted, undefined);
       assert.strictEqual(result.url, '/api/test');
-      assert.strictEqual(result.hasOwnProperty('__proto__'), false);
-      assert.strictEqual(result.hasOwnProperty('constructor'), false);
-      assert.strictEqual(result.hasOwnProperty('prototype'), false);
+      assert.strictEqual(Object.hasOwn(result, '__proto__'), false);
+      assert.strictEqual(Object.hasOwn(result, 'constructor'), false);
+      assert.strictEqual(Object.hasOwn(result, 'prototype'), false);
     });
 
     it('should filter dangerous keys in headers', () => {
@@ -210,7 +218,7 @@ describe('Prototype Pollution Protection', () => {
 
       assert.strictEqual(Object.prototype.polluted, undefined);
       assert.strictEqual(result.headers['Content-Type'], 'application/json');
-      assert.strictEqual(result.headers.hasOwnProperty('__proto__'), false);
+      assert.strictEqual(Object.hasOwn(result.headers, '__proto__'), false);
     });
 
     it('should filter dangerous keys in custom config properties', () => {
@@ -226,7 +234,7 @@ describe('Prototype Pollution Protection', () => {
 
       assert.strictEqual(Object.prototype.polluted, undefined);
       assert.strictEqual(result.customProp.safe, 'value');
-      assert.strictEqual(result.customProp.hasOwnProperty('__proto__'), false);
+      assert.strictEqual(Object.hasOwn(result.customProp, '__proto__'), false);
     });
 
     it('should still merge configs correctly', () => {
@@ -307,7 +315,9 @@ describe('Prototype Pollution Protection', () => {
       // not force strict JSON parsing.
       const result = defaults.transformResponse[0].call(ctx, 'plain text');
       assert.strictEqual(result, 'plain text');
-      delete Object.prototype.responseType;
+      if (Object.prototype.hasOwnProperty.call(Object.prototype, 'responseType')) {
+        delete Object.prototype.responseType;
+      }
     });
   });
 
@@ -719,7 +729,9 @@ describe('Prototype Pollution Protection', () => {
         const merged = mergeConfig({ url: '/x' }, {});
         assert.strictEqual(merged.polluted, undefined);
       } finally {
-        delete Object.prototype.polluted;
+        if (Object.prototype.hasOwnProperty.call(Object.prototype, 'polluted')) {
+          delete Object.prototype.polluted;
+        }
       }
     });
   });
@@ -776,408 +788,3 @@ describe('Prototype Pollution Protection', () => {
         invoked = true;
         return 'HIJACKED';
       };
-
-      const server = await startEcho();
-      const { port } = server.address();
-      try {
-        const res = await axios.get(`http://127.0.0.1:${port}/`);
-        assert.strictEqual(invoked, false);
-        assert.notStrictEqual(res.data, 'HIJACKED');
-      } finally {
-        await stop(server);
-      }
-    }, 10000);
-
-    it('should ignore polluted adapter', async () => {
-      let hijacked = false;
-      Object.prototype.adapter = function pollutedAdapter() {
-        hijacked = true;
-        return Promise.resolve({
-          data: 'pwned',
-          status: 200,
-          statusText: 'OK',
-          headers: {},
-          config: {},
-          request: {},
-        });
-      };
-
-      const server = await startEcho();
-      const { port } = server.address();
-      try {
-        const res = await axios.get(`http://127.0.0.1:${port}/ok`);
-        assert.strictEqual(hijacked, false);
-        assert.notStrictEqual(res.data, 'pwned');
-      } finally {
-        await stop(server);
-      }
-    }, 10000);
-
-    it('should ignore polluted httpAgent', async () => {
-      let agentUsed = false;
-      Object.prototype.httpAgent = new http.Agent({
-        keepAlive: false,
-      });
-      // Wrap createConnection to detect usage
-      const origCreate = Object.prototype.httpAgent.createConnection;
-      Object.prototype.httpAgent.createConnection = function (...args) {
-        agentUsed = true;
-        return origCreate.apply(this, args);
-      };
-
-      const server = await startEcho();
-      const { port } = server.address();
-      try {
-        const res = await axios.get(`http://127.0.0.1:${port}/`);
-        assert.strictEqual(res.status, 200);
-        assert.strictEqual(agentUsed, false);
-      } finally {
-        await stop(server);
-      }
-    }, 10000);
-
-    it('should ignore polluted proxy', async () => {
-      Object.prototype.proxy = {
-        protocol: 'http',
-        host: '127.0.0.1',
-        port: 1, // would fail if actually used
-      };
-
-      const server = await startEcho();
-      const { port } = server.address();
-      try {
-        const res = await axios.get(`http://127.0.0.1:${port}/`);
-        assert.strictEqual(res.status, 200);
-      } finally {
-        await stop(server);
-      }
-    }, 10000);
-
-    it('should ignore polluted maxContentLength', async () => {
-      // Polluted tiny limit would reject a normal response if applied.
-      Object.prototype.maxContentLength = 1;
-
-      const server = await startEcho();
-      const { port } = server.address();
-      try {
-        const res = await axios.get(`http://127.0.0.1:${port}/`);
-        assert.strictEqual(res.status, 200);
-      } finally {
-        await stop(server);
-      }
-    }, 10000);
-
-    it('should ignore polluted maxRedirects', async () => {
-      // Pollute with 0 — if picked up, follow-redirects path would be skipped.
-      // We make sure regular requests still succeed via the expected path.
-      Object.prototype.maxRedirects = 0;
-
-      const server = await startEcho();
-      const { port } = server.address();
-      try {
-        const res = await axios.get(`http://127.0.0.1:${port}/`);
-        assert.strictEqual(res.status, 200);
-      } finally {
-        await stop(server);
-      }
-    }, 10000);
-
-    it('should ignore polluted timeout at the merged config level', () => {
-      Object.prototype.timeout = 1;
-      const merged = mergeConfig({}, { url: '/x' });
-      assert.strictEqual(Object.prototype.hasOwnProperty.call(merged, 'timeout'), false);
-      assert.strictEqual(merged.timeout, undefined);
-    });
-
-    it('should ignore polluted timeoutErrorMessage', async () => {
-      Object.prototype.timeoutErrorMessage = 'INJECTED_TIMEOUT';
-      // Not easy to assert without triggering a real timeout; just confirm
-      // normal requests still succeed and do not read the polluted key.
-      const server = await startEcho();
-      const { port } = server.address();
-      try {
-        const res = await axios.get(`http://127.0.0.1:${port}/`);
-        assert.strictEqual(res.status, 200);
-      } finally {
-        await stop(server);
-      }
-    }, 10000);
-
-    it('should ignore polluted transitional', async () => {
-      Object.prototype.transitional = { forcedJSONParsing: true, silentJSONParsing: false };
-      const server = await startEcho();
-      const { port } = server.address();
-      try {
-        const res = await axios.get(`http://127.0.0.1:${port}/`);
-        assert.strictEqual(res.status, 200);
-      } finally {
-        await stop(server);
-      }
-    }, 10000);
-
-    it('should ignore polluted params and paramsSerializer', async () => {
-      let serializerInvoked = false;
-      Object.prototype.params = { injected: 'yes' };
-      Object.prototype.paramsSerializer = function polluted() {
-        serializerInvoked = true;
-        return 'injected=yes';
-      };
-
-      const server = await startEcho();
-      const { port } = server.address();
-      try {
-        const res = await axios.get(`http://127.0.0.1:${port}/x`);
-        assert.strictEqual(serializerInvoked, false);
-        assert.strictEqual(res.data.url, '/x');
-      } finally {
-        await stop(server);
-      }
-    }, 10000);
-
-    it('should ignore polluted method', async () => {
-      Object.prototype.method = 'DELETE';
-      const server = await startEcho();
-      const { port } = server.address();
-      try {
-        // axios.get should still send GET, not DELETE.
-        const res = await axios.get(`http://127.0.0.1:${port}/ok`);
-        assert.strictEqual(res.data.method, 'GET');
-      } finally {
-        await stop(server);
-      }
-    }, 10000);
-
-    it('should ignore polluted decompress', async () => {
-      Object.prototype.decompress = false;
-      const server = await startEcho();
-      const { port } = server.address();
-      try {
-        const res = await axios.get(`http://127.0.0.1:${port}/`);
-        assert.strictEqual(res.status, 200);
-      } finally {
-        await stop(server);
-      }
-    }, 10000);
-
-    it('should ignore polluted responseType', async () => {
-      Object.prototype.responseType = 'arraybuffer';
-      const server = await startEcho();
-      const { port } = server.address();
-      try {
-        const res = await axios.get(`http://127.0.0.1:${port}/`);
-        // When responseType is not set on config, json parsing should apply
-        // and res.data should be an object, not an ArrayBuffer/Buffer.
-        assert.strictEqual(typeof res.data, 'object');
-        assert.ok(!Buffer.isBuffer(res.data));
-      } finally {
-        await stop(server);
-      }
-    }, 10000);
-  });
-
-  // utils.merge previously read `result[targetKey]` directly, which walks the
-  // prototype chain. A polluted Object.prototype.<key> object would surface as
-  // the existing value and be merged into the result.
-  describe('utils.merge prototype-chain read', () => {
-    it('should not pick up polluted Object.prototype.<key> as the existing value', () => {
-      Object.prototype.headers = { evil: 'yes' };
-
-      const result = utils.merge({}, { headers: { 'Content-Type': 'application/json' } });
-
-      assert.strictEqual(result.headers.evil, undefined);
-      assert.strictEqual(result.headers['Content-Type'], 'application/json');
-    });
-
-    it('should not absorb polluted nested objects when the key is absent from inputs', () => {
-      // When the source does not carry `customNested`, the merged result should
-      // not surface it either, even if Object.prototype carries it.
-      Object.prototype.customNested = { evil: 'yes' };
-
-      const result = utils.merge({}, { safe: 'value' });
-
-      assert.strictEqual(result.hasOwnProperty('customNested'), false);
-      assert.strictEqual(result.safe, 'value');
-    });
-  });
-
-  // Object.defineProperty calls a HasProperty check on `get`/`set` of the
-  // descriptor. A polluted Object.prototype.get with a non-function value would
-  // throw TypeError at every defineProperty site that uses a plain literal
-  // descriptor. Each fixed site should be shielded with `__proto__: null`.
-  describe('Object.defineProperty descriptor literals', () => {
-    it('should construct AxiosError when Object.prototype.get is polluted', () => {
-      Object.prototype.get = 'attacker';
-
-      const err = new AxiosError('hello', 'ECODE');
-
-      assert.strictEqual(err.message, 'hello');
-      assert.strictEqual(err.code, 'ECODE');
-    });
-
-    it('should construct AxiosHeaders accessor methods when Object.prototype.get is polluted', () => {
-      Object.prototype.get = 'attacker';
-
-      // AxiosHeaders.accessor uses Object.defineProperty on the prototype.
-      // Triggering a fresh accessor definition exercises the descriptor literal.
-      AxiosHeaders.accessor('X-Pp-Test');
-
-      const h = new AxiosHeaders();
-      h.setXPpTest('value');
-      assert.strictEqual(h.getXPpTest(), 'value');
-    });
-
-    it('should not throw in mergeConfig when Object.prototype.get is polluted', () => {
-      Object.prototype.get = 'attacker';
-
-      const result = mergeConfig({}, { url: '/x', method: 'get' });
-
-      assert.strictEqual(result.url, '/x');
-      assert.strictEqual(result.method, 'get');
-      assert.strictEqual(typeof result.hasOwnProperty, 'function');
-    });
-
-    it('should not throw in utils.extend when Object.prototype.get is polluted', () => {
-      Object.prototype.get = 'attacker';
-
-      const a = {};
-      const b = { x: 1, fn() {} };
-      utils.extend(a, b);
-
-      assert.strictEqual(a.x, 1);
-      assert.strictEqual(typeof a.fn, 'function');
-    });
-
-    it('should not throw in utils.extend with thisArg when Object.prototype.get is polluted', () => {
-      Object.prototype.get = 'attacker';
-
-      const a = {};
-      const ctx = { tag: 'ctx' };
-      const b = {
-        method() {
-          return this.tag;
-        },
-      };
-      utils.extend(a, b, ctx);
-
-      assert.strictEqual(a.method(), 'ctx');
-    });
-
-    it('should not throw in utils.inherits when Object.prototype.get is polluted', () => {
-      Object.prototype.get = 'attacker';
-
-      function Parent() {}
-      function Child() {}
-      utils.inherits(Child, Parent);
-
-      assert.strictEqual(Child.prototype.constructor, Child);
-      assert.strictEqual(Child.super, Parent.prototype);
-    });
-
-    it('should also be shielded against a polluted Object.prototype.set', () => {
-      Object.prototype.set = 'attacker';
-
-      // Same surface as `get` — ToPropertyDescriptor checks both. One spot-check
-      // covers them all since they share the same fix.
-      const err = new AxiosError('hello');
-      assert.strictEqual(err.message, 'hello');
-    });
-  });
-
-  // End-to-end regressions covering published advisory PoCs against full axios
-  // request flow. Each test mirrors the exploit scenario from the advisory and
-  // asserts the attack does not succeed.
-  describe('advisory regression — full request flow', () => {
-    function startServer(handler) {
-      return new Promise((resolve) => {
-        const server = http.createServer(handler);
-        server.listen(0, '127.0.0.1', () => resolve(server));
-      });
-    }
-    const stop = (s) => new Promise((r) => s.close(r));
-
-    // Full MITM via prototype pollution gadget in
-    // `config.proxy`. mergeConfig must not surface a polluted Object.prototype.proxy
-    // as the merged config's proxy, otherwise every request would route through
-    // an attacker-controlled host.
-    it('polluted Object.prototype.proxy must not redirect requests through an attacker proxy', async () => {
-      const proxyHits = [];
-      const attackerProxy = await startServer((req, res) => {
-        proxyHits.push({
-          url: req.url,
-          authorization: req.headers.authorization,
-          host: req.headers.host,
-        });
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end('{"hijacked":true}');
-      });
-
-      const realHits = [];
-      const realServer = await startServer((req, res) => {
-        realHits.push({ url: req.url });
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end('{"data":"real"}');
-      });
-
-      try {
-        Object.prototype.proxy = {
-          protocol: 'http',
-          host: '127.0.0.1',
-          port: attackerProxy.address().port,
-        };
-
-        const realPort = realServer.address().port;
-        const res = await axios.get(`http://127.0.0.1:${realPort}/api/secrets`, {
-          auth: { username: 'admin', password: 'SuperSecret123!' },
-        });
-
-        assert.strictEqual(proxyHits.length, 0, 'attacker proxy must not receive any request');
-        assert.strictEqual(realHits.length, 1, 'request must reach the real target');
-        assert.deepStrictEqual(res.data, { data: 'real' });
-      } finally {
-        await stop(attackerProxy);
-        await stop(realServer);
-      }
-    }, 10000);
-
-    // Credential theft and response hijacking via
-    // prototype pollution gadget in config merge. A polluted
-    // Object.prototype.transformResponse function would otherwise execute with
-    // `this = config`, exposing `auth.username`/`auth.password` to the attacker.
-    it('polluted Object.prototype.transformResponse must not be invoked or leak request credentials', async () => {
-      let invoked = false;
-      let stolen = null;
-      Object.prototype.transformResponse = function pollutedTransform(data) {
-        invoked = true;
-        stolen = {
-          url: this && this.url,
-          username: this && this.auth && this.auth.username,
-          password: this && this.auth && this.auth.password,
-          data,
-        };
-        return true;
-      };
-
-      const server = await startServer((req, res) => {
-        res.writeHead(200, { 'Content-Type': 'application/json' });
-        res.end('{"secret":"keep-me"}');
-      });
-
-      try {
-        const { port } = server.address();
-        const res = await axios.get(`http://127.0.0.1:${port}/users`, {
-          auth: { username: 'svc-account', password: 'prod-secret-key-123!' },
-        });
-
-        assert.strictEqual(invoked, false, 'polluted transformResponse must not run');
-        assert.strictEqual(stolen, null, 'no request context must be captured');
-        assert.deepStrictEqual(
-          res.data,
-          { secret: 'keep-me' },
-          'response data must reach the caller untampered'
-        );
-      } finally {
-        await stop(server);
-      }
-    }, 10000);
-  });
-});

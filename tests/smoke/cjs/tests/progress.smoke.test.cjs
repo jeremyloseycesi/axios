@@ -35,12 +35,10 @@ const createProgressTransport = (config) => {
         const res = new PassThrough();
         res.statusCode = 200;
         res.statusMessage = 'OK';
-        res.headers = Object.assign(
-          {
-            'content-type': 'text/plain',
-          },
-          responseHeaders
-        );
+        res.headers = {
+          'content-type': 'text/plain',
+          ...responseHeaders
+        };
         res.req = req;
 
         onResponse(res);

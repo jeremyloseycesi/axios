@@ -1,5 +1,5 @@
 <!doctype html>
-<html>
+<html lang="en">
 
 <head>
   <title>axios - transform response example</title>
@@ -10,7 +10,7 @@
   <h1>transformResponse</h1>
 
   <div class="row">
-    <img id="useravatar" src="" class="col-md-1" />
+    <img id="useravatar" src="" class="col-md-1" alt="User avatar" />
     <div class="col-md-3">
       <strong id="username"></strong><br />
       Created: <span id="created"></span><br />
@@ -27,11 +27,13 @@
 
     axios.get('https://api.github.com/users/mzabriskie', {
       transformResponse: axios.defaults.transformResponse.concat(function (data, headers) {
-        Object.keys(data).forEach(function (k) {
-          if (ISO_8601.test(data[k])) {
-            data[k] = new Date(Date.parse(data[k]));
-          }
-        });
+        if (data && typeof data === 'object') {
+          Object.keys(data).forEach(function (k) {
+            if (typeof data[k] === 'string' && ISO_8601.test(data[k])) {
+              data[k] = new Date(Date.parse(data[k]));
+            }
+          });
+        }
         return data;
       })
     })

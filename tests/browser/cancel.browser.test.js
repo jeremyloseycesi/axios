@@ -15,7 +15,16 @@ class MockXMLHttpRequest {
     this.onloadend = null;
     this.onabort = null;
     this.upload = {
-      addEventListener() {},
+      addEventListener(type, listener, options) {
+        // Mock implementation for upload event listeners
+        if (!this._listeners) {
+          this._listeners = {};
+        }
+        if (!this._listeners[type]) {
+          this._listeners[type] = [];
+        }
+        this._listeners[type].push(listener);
+      },
     };
   }
 
@@ -29,7 +38,16 @@ class MockXMLHttpRequest {
     this.requestHeaders[key] = value;
   }
 
-  addEventListener() {}
+  addEventListener(type, listener, options) {
+    // Mock implementation for event listeners
+    if (!this._listeners) {
+      this._listeners = {};
+    }
+    if (!this._listeners[type]) {
+      this._listeners[type] = [];
+    }
+    this._listeners[type].push(listener);
+  }
 
   getAllResponseHeaders() {
     return this.responseHeaders;

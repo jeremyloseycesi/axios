@@ -12,9 +12,13 @@ class MockXMLHttpRequest {
     this.onreadystatechange = null;
     this.onloadend = null;
     this.upload = {
-      addEventListener() {},
+      addEventListener(event, handler) {
+        // Mock implementation for upload event listeners
+        this[`on${event}`] = handler;
+      },
     };
     this.requestHeaders = {};
+    this.eventListeners = {};
   }
 
   open(method, url, async = true) {
@@ -27,7 +31,12 @@ class MockXMLHttpRequest {
     this.requestHeaders[key] = value;
   }
 
-  addEventListener() {}
+  addEventListener(event, handler) {
+    if (!this.eventListeners[event]) {
+      this.eventListeners[event] = [];
+    }
+    this.eventListeners[event].push(handler);
+  }
 
   getAllResponseHeaders() {
     return '';
@@ -54,7 +63,16 @@ class MockXMLHttpRequest {
     });
   }
 
-  abort() {}
+  abort() {
+    this.readyState = 0;
+    this.status = 0;
+    this.statusText = '';
+    
+    // Trigger abort event listeners if any
+    if (this.eventListeners['abort']) {
+      this.eventListeners['abort'].forEach(handler => handler());
+    }
+  }
 }
 
 let requests = [];
